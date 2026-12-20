@@ -41,17 +41,27 @@ const upload = multer({
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
 app.use('/uploads', express.static(uploadDir));
 
-// Initialize DB
+// Initialize DB & start MongoDB connection immediately
 db.read();
+initMongo().catch(err => {
+  console.warn('MongoDB initialization check failed:', err.message);
+});
 
 // ==========================================
 // 1. AUTHENTICATION ROUTES
 // ==========================================
 
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   try {
+    await db.refreshUsers();
     const { name, email, password, targetExamDate } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, E-Mail und Passwort sind erforderlich' });
@@ -73,7 +83,7 @@ app.post('/api/auth/register', (req, res) => {
       createdAt: new Date().toISOString()
     };
 
-    db.addUser(newUser);
+    await db.addUserAsync(newUser);
 
     return res.status(201).json({
       message: 'Registrierung erfolgreich! Ihr Konto wurde erstellt und muss nun vom Administrator freigeschaltet werden, bevor Sie sich anmelden können.',
@@ -85,8 +95,15 @@ app.post('/api/auth/register', (req, res) => {
   }
 });
 
-app.post('/api/auth/login', (req, res) => {
+function sanitizeUser(user) {
+  if (!user) return null;
+  const { passwordHash, activeSessionId, ...safeUser } = user;
+  return safeUser;
+}
+
+app.post('/api/auth/login', async (req, res) => {
   try {
+    await db.refreshUsers();
     const { email, password } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: 'E-Mail und Passwort sind erforderlich' });
@@ -111,17 +128,16 @@ app.post('/api/auth/login', (req, res) => {
       });
     }
 
-    const token = generateToken(user);
+    const sessionId = uuidv4();
+    const updatedUser = await db.updateUserAsync(user.id, {
+      activeSessionId: sessionId,
+      lastLoginAt: new Date().toISOString()
+    }) || { ...user, activeSessionId: sessionId };
+
+    const token = generateToken(updatedUser, sessionId);
     return res.json({
       token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        targetExamDate: user.targetExamDate
-      }
+      user: sanitizeUser(updatedUser)
     });
   } catch (err) {
     console.error('Login error:', err);
@@ -129,23 +145,43 @@ app.post('/api/auth/login', (req, res) => {
   }
 });
 
-app.get('/api/auth/me', authMiddleware, (req, res) => {
-  const { passwordHash, ...safeUser } = req.user;
-  res.json({ user: safeUser });
+app.post('/api/auth/logout', authMiddleware, async (req, res) => {
+  try {
+    await db.updateUserAsync(req.user.id, {
+      activeSessionId: `revoked-${uuidv4()}`
+    });
+    res.json({ message: 'Erfolgreich abgemeldet' });
+  } catch (err) {
+    console.error('Logout error:', err);
+    res.status(500).json({ error: 'Fehler beim Abmelden' });
+  }
+});
+
+app.get('/api/auth/me', authMiddleware, async (req, res) => {
+  await db.refreshUsers();
+  const latest = db.getUserById(req.user.id) || req.user;
+  res.json({ user: sanitizeUser(latest) });
 });
 
 // ==========================================
 // 2. ADMIN USER & STATUS MANAGEMENT
 // ==========================================
 
-app.get('/api/admin/users', authMiddleware, requireAdmin, (req, res) => {
-  const users = db.getUsers().map(({ passwordHash, ...u }) => u);
-  res.json({ users });
+app.get('/api/admin/users', authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const allUsers = await db.refreshUsers();
+    const users = allUsers.map(sanitizeUser);
+    res.json({ users });
+  } catch (err) {
+    console.error('Error fetching users:', err);
+    res.status(500).json({ error: 'Fehler beim Laden der Benutzer' });
+  }
 });
 
 // Admin creates new user with specific role and privilege
-app.post('/api/admin/users', authMiddleware, requireAdmin, (req, res) => {
+app.post('/api/admin/users', authMiddleware, requireAdmin, async (req, res) => {
   try {
+    await db.refreshUsers();
     const { name, email, password, role, status, targetExamDate } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, E-Mail und Passwort sind erforderlich' });
@@ -170,8 +206,8 @@ app.post('/api/admin/users', authMiddleware, requireAdmin, (req, res) => {
       createdAt: new Date().toISOString()
     };
 
-    db.addUser(newUser);
-    const { passwordHash, ...safeUser } = newUser;
+    await db.addUserAsync(newUser);
+    const safeUser = sanitizeUser(newUser);
 
     res.status(201).json({
       message: `Benutzer ${safeUser.name} (${safeUser.role === 'admin' ? 'Administrator' : 'Student'}) erfolgreich angelegt!`,
@@ -184,8 +220,9 @@ app.post('/api/admin/users', authMiddleware, requireAdmin, (req, res) => {
 });
 
 // Admin changes user role / privilege (e.g. promotes to admin or changes to student)
-app.patch('/api/admin/users/:id/role', authMiddleware, requireAdmin, (req, res) => {
+app.patch('/api/admin/users/:id/role', authMiddleware, requireAdmin, async (req, res) => {
   try {
+    await db.refreshUsers();
     const user = db.getUserById(req.params.id);
     if (!user) return res.status(404).json({ error: 'Benutzer nicht gefunden' });
 
@@ -202,12 +239,10 @@ app.patch('/api/admin/users/:id/role', authMiddleware, requireAdmin, (req, res) 
       }
     }
 
-    const updated = db.updateUser(user.id, { role });
-    const { passwordHash, ...safeUser } = updated;
-
+    const updated = await db.updateUserAsync(user.id, { role });
     res.json({
       message: `Berechtigung für ${user.name} erfolgreich auf "${role === 'admin' ? 'Administrator' : 'Student'}" aktualisiert!`,
-      user: safeUser
+      user: sanitizeUser(updated)
     });
   } catch (err) {
     console.error('Error updating user role:', err);
@@ -215,55 +250,79 @@ app.patch('/api/admin/users/:id/role', authMiddleware, requireAdmin, (req, res) 
   }
 });
 
-app.patch('/api/admin/users/:id/toggle-status', authMiddleware, requireAdmin, (req, res) => {
-  const user = db.getUserById(req.params.id);
-  if (!user) return res.status(404).json({ error: 'Benutzer nicht gefunden' });
-  if (user.role === 'admin') {
-    return res.status(400).json({ error: 'Admin-Status kann nicht geändert werden' });
-  }
-
-  const nextStatus = user.status === 'active' ? 'pending' : 'active';
-  const updated = db.updateUser(user.id, { status: nextStatus });
-  const { passwordHash, ...safeUser } = updated;
-
-  res.json({
-    message: `Konto von ${user.name} ist nun ${nextStatus === 'active' ? 'aktiviert' : 'deaktiviert'}.`,
-    user: safeUser
-  });
-});
-
-app.patch('/api/admin/users/:id/status', authMiddleware, requireAdmin, (req, res) => {
-  const user = db.getUserById(req.params.id);
-  if (!user) return res.status(404).json({ error: 'Benutzer nicht gefunden' });
-  if (user.role === 'admin') {
-    return res.status(400).json({ error: 'Admin-Status kann nicht geändert werden' });
-  }
-
-  const newStatus = req.body.status === 'pending' ? 'pending' : 'active';
-  const updated = db.updateUser(user.id, { status: newStatus });
-  const { passwordHash, ...safeUser } = updated;
-
-  res.json({
-    message: `Konto von ${user.name} ist nun ${newStatus === 'active' ? 'aktiviert' : 'deaktiviert'}.`,
-    user: safeUser
-  });
-});
-
-app.delete('/api/admin/users/:id', authMiddleware, requireAdmin, (req, res) => {
-  const user = db.getUserById(req.params.id);
-  if (!user) return res.status(404).json({ error: 'Benutzer nicht gefunden' });
-  if (user.id === req.user.id) {
-    return res.status(400).json({ error: 'Sie können Ihr eigenes Administratorkonto nicht löschen' });
-  }
-  if (user.role === 'admin') {
-    const adminCount = db.getUsers().filter(u => u.role === 'admin').length;
-    if (adminCount <= 1) {
-      return res.status(400).json({ error: 'Der einzige verbleibende Administrator kann nicht gelöscht werden' });
+app.patch('/api/admin/users/:id/toggle-status', authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    await db.refreshUsers();
+    const user = db.getUserById(req.params.id);
+    if (!user) return res.status(404).json({ error: 'Benutzer nicht gefunden' });
+    if (user.role === 'admin') {
+      return res.status(400).json({ error: 'Admin-Status kann nicht geändert werden' });
     }
-  }
 
-  db.deleteUser(user.id);
-  res.json({ message: 'Benutzer erfolgreich gelöscht' });
+    const nextStatus = user.status === 'active' ? 'pending' : 'active';
+    const updates = { status: nextStatus };
+    if (nextStatus === 'pending') {
+      updates.activeSessionId = `revoked-${uuidv4()}`;
+    }
+    const updated = await db.updateUserAsync(user.id, updates);
+
+    res.json({
+      message: `Konto von ${user.name} ist nun ${nextStatus === 'active' ? 'aktiviert' : 'deaktiviert'}.`,
+      user: sanitizeUser(updated)
+    });
+  } catch (err) {
+    console.error('Error toggling user status:', err);
+    res.status(500).json({ error: 'Fehler beim Ändern des Status' });
+  }
+});
+
+app.patch('/api/admin/users/:id/status', authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    await db.refreshUsers();
+    const user = db.getUserById(req.params.id);
+    if (!user) return res.status(404).json({ error: 'Benutzer nicht gefunden' });
+    if (user.role === 'admin') {
+      return res.status(400).json({ error: 'Admin-Status kann nicht geändert werden' });
+    }
+
+    const newStatus = req.body.status === 'pending' ? 'pending' : 'active';
+    const updates = { status: newStatus };
+    if (newStatus === 'pending') {
+      updates.activeSessionId = `revoked-${uuidv4()}`;
+    }
+    const updated = await db.updateUserAsync(user.id, updates);
+
+    res.json({
+      message: `Konto von ${user.name} ist nun ${newStatus === 'active' ? 'aktiviert' : 'deaktiviert'}.`,
+      user: sanitizeUser(updated)
+    });
+  } catch (err) {
+    console.error('Error updating user status:', err);
+    res.status(500).json({ error: 'Fehler beim Ändern des Status' });
+  }
+});
+
+app.delete('/api/admin/users/:id', authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    await db.refreshUsers();
+    const user = db.getUserById(req.params.id);
+    if (!user) return res.status(404).json({ error: 'Benutzer nicht gefunden' });
+    if (user.id === req.user.id) {
+      return res.status(400).json({ error: 'Sie können Ihr eigenes Administratorkonto nicht löschen' });
+    }
+    if (user.role === 'admin') {
+      const adminCount = db.getUsers().filter(u => u.role === 'admin').length;
+      if (adminCount <= 1) {
+        return res.status(400).json({ error: 'Der einzige verbleibende Administrator kann nicht gelöscht werden' });
+      }
+    }
+
+    await db.deleteUserAsync(user.id);
+    res.json({ message: 'Benutzer erfolgreich gelöscht' });
+  } catch (err) {
+    console.error('Error deleting user:', err);
+    res.status(500).json({ error: 'Fehler beim Löschen des Benutzers' });
+  }
 });
 
 // Admin CRUD on Exam Topics, Questions & Options
@@ -335,15 +394,38 @@ app.delete('/api/admin/exams/:id', authMiddleware, requireAdmin, (req, res) => {
   res.json({ message: 'Prüfungssatz erfolgreich gelöscht' });
 });
 
-app.get('/api/admin/submissions', authMiddleware, requireAdmin, (req, res) => {
-  const submissions = db.getSubmissions();
-  res.json({ submissions });
+app.get('/api/admin/submissions', authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const submissions = await db.refreshSubmissions();
+    const sorted = [...submissions].sort(
+      (a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0)
+    );
+    res.json({ submissions: sorted });
+  } catch (err) {
+    console.error('Error fetching submissions:', err);
+    res.status(500).json({ error: 'Fehler beim Laden der Prüfungsabgaben' });
+  }
 });
 
-app.get('/api/admin/stats', authMiddleware, requireAdmin, (req, res) => {
-  const users = db.getUsers();
+app.get('/api/submissions/mine', authMiddleware, requireActiveUser, async (req, res) => {
+  try {
+    const submissions = await db.refreshSubmissions();
+    const mine = submissions
+      .filter(s => s.userId === req.user.id)
+      .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+    res.json({ submissions: mine });
+  } catch (err) {
+    console.error('Error fetching user submissions:', err);
+    res.status(500).json({ error: 'Fehler beim Laden Ihrer Ergebnisse' });
+  }
+});
+
+app.get('/api/admin/stats', authMiddleware, requireAdmin, async (req, res) => {
+  const [users, submissions] = await Promise.all([
+    db.refreshUsers(),
+    db.refreshSubmissions()
+  ]);
   const exams = db.getExams();
-  const submissions = db.getSubmissions();
   const activeStudents = users.filter(u => u.role === 'student' && u.status === 'active').length;
   const pendingStudents = users.filter(u => u.role === 'student' && u.status === 'pending').length;
 
@@ -357,7 +439,8 @@ app.get('/api/admin/stats', authMiddleware, requireAdmin, (req, res) => {
 });
 
 // Database backup export (Admin only)
-app.get('/api/admin/database/export', authMiddleware, requireAdmin, (req, res) => {
+app.get('/api/admin/database/export', authMiddleware, requireAdmin, async (req, res) => {
+  await Promise.all([db.refreshUsers(), db.refreshSubmissions()]);
   const data = db.read();
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Content-Disposition', `attachment; filename="telc-c1-database-${new Date().toISOString().slice(0, 10)}.json"`);
@@ -365,8 +448,9 @@ app.get('/api/admin/database/export', authMiddleware, requireAdmin, (req, res) =
 });
 
 // Database backup import / restore (Admin only)
-app.post('/api/admin/database/import', authMiddleware, requireAdmin, (req, res) => {
+app.post('/api/admin/database/import', authMiddleware, requireAdmin, async (req, res) => {
   try {
+    await db.ensureReady();
     const importedData = req.body;
     if (!importedData || typeof importedData !== 'object') {
       return res.status(400).json({ error: 'Ungültiges Datenbankformat' });
@@ -375,7 +459,7 @@ app.post('/api/admin/database/import', authMiddleware, requireAdmin, (req, res) 
       return res.status(400).json({ error: 'Importierte Datenbank muss ein "users"-Array enthalten' });
     }
 
-    db.write({
+    await db.writeAsync({
       ...db.read(),
       ...importedData
     });
@@ -391,7 +475,8 @@ app.post('/api/admin/database/import', authMiddleware, requireAdmin, (req, res) 
 });
 
 // Database status & info (Admin only)
-app.get('/api/admin/database/status', authMiddleware, requireAdmin, (req, res) => {
+app.get('/api/admin/database/status', authMiddleware, requireAdmin, async (req, res) => {
+  await Promise.all([db.refreshUsers(), db.refreshSubmissions()]);
   const data = db.read();
   res.json({
     storage: db.getStorageInfo ? db.getStorageInfo() : { mode: 'file_storage' },
@@ -431,8 +516,8 @@ app.get('/api/topics/:section/:subteil/:topicId', authMiddleware, requireActiveU
   res.json({ section, subteil, topic });
 });
 
-// INSTANT SCORECARD EVALUATION (Does not require persistence; gives instant scorecard)
-app.post('/api/evaluate-instant', authMiddleware, requireActiveUser, (req, res) => {
+// INSTANT SCORECARD EVALUATION (Persists scorecard to submissions database)
+app.post('/api/evaluate-instant', authMiddleware, requireActiveUser, async (req, res) => {
   try {
     const { section, subteil, topicId, userAnswers, topicData } = req.body;
 
@@ -553,6 +638,25 @@ app.post('/api/evaluate-instant', authMiddleware, requireActiveUser, (req, res) 
       itemBreakdown
     };
 
+    const submissionRecord = {
+      id: instantScorecard.id,
+      userId: req.user.id,
+      userName: req.user.name,
+      userEmail: req.user.email,
+      userRole: req.user.role,
+      examTitle: instantScorecard.themeTitle,
+      topicId: topicId || topicData?.id || null,
+      sectionType: section,
+      teil: subteil,
+      score,
+      totalPoints,
+      percentage,
+      passed,
+      submittedAt: instantScorecard.evaluatedAt
+    };
+
+    await db.addSubmissionAsync(submissionRecord);
+
     res.json({
       message: 'Sofortauswertung abgeschlossen',
       scorecard: instantScorecard
@@ -564,7 +668,7 @@ app.post('/api/evaluate-instant', authMiddleware, requireActiveUser, (req, res) 
 });
 
 // AI Essay Grading
-app.post('/api/ai/grade-essay', authMiddleware, async (req, res) => {
+app.post('/api/ai/grade-essay', authMiddleware, requireActiveUser, async (req, res) => {
   try {
     const { topicTitle, topicPrompt, studentEssay, customApiKey } = req.body;
     if (!studentEssay || studentEssay.trim().length < 20) {
@@ -577,6 +681,26 @@ app.post('/api/ai/grade-essay', authMiddleware, async (req, res) => {
       studentEssay,
       apiKey: customApiKey
     });
+
+    const submissionRecord = {
+      id: `essay-${uuidv4().substring(0, 8)}`,
+      userId: req.user.id,
+      userName: req.user.name,
+      userEmail: req.user.email,
+      userRole: req.user.role,
+      examTitle: topicTitle || 'Schriftlicher Ausdruck C1',
+      sectionType: 'schriftlicherAusdruck',
+      teil: 'Aufsatz',
+      score: evaluation.totalScore ?? 0,
+      totalPoints: evaluation.maxScore ?? 48,
+      percentage: Math.round(evaluation.percentage ?? 0),
+      passed: Boolean(evaluation.passed),
+      cefrLevel: evaluation.cefrLevel || null,
+      wordCount: evaluation.wordCount || null,
+      submittedAt: new Date().toISOString()
+    };
+
+    await db.addSubmissionAsync(submissionRecord);
 
     res.json({
       message: 'Sofortauswertung durch KI abgeschlossen',

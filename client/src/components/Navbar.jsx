@@ -70,6 +70,16 @@ export function Navbar({ currentView, setCurrentView, onOpenAuth }) {
                     📚 Prüfungskatalog
                   </button>
                   <button
+                    onClick={() => setCurrentView('admin-submissions')}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
+                      currentView === 'admin-submissions'
+                        ? 'bg-white text-blue-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    📊 Leistungen
+                  </button>
+                  <button
                     onClick={() => setCurrentView('dashboard')}
                     className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
                       currentView === 'dashboard'

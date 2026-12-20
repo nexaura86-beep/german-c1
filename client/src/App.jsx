@@ -95,6 +95,9 @@ export function App() {
         {currentView === 'admin-exams' && (
           <AdminDashboard initialTab="exams" />
         )}
+        {currentView === 'admin-submissions' && (
+          <AdminDashboard initialTab="submissions" />
+        )}
 
         {/* Active Exercise Runners with Instant Scorecards */}
         {currentView === 'runner-leseverstehen' && selectedTopicData && (

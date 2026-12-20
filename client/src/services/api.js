@@ -9,6 +9,20 @@ function getHeaders() {
   return headers;
 }
 
+async function parseAuthJson(res, fallbackMsg) {
+  let data = {};
+  try {
+    data = await res.json();
+  } catch (e) {}
+  if (res.status === 401 && data?.sessionInvalidated) {
+    window.dispatchEvent(new CustomEvent('telc-session-invalidated', {
+      detail: data.error || 'Ihre Sitzung wurde beendet, da sich dieses Konto auf einem anderen Gerät angemeldet hat.'
+    }));
+  }
+  if (!res.ok) throw new Error(data.error || fallbackMsg);
+  return data;
+}
+
 export const api = {
   // Auth
   login: async (email, password) => {
@@ -44,17 +58,24 @@ export const api = {
     return data;
   },
 
+  logout: async () => {
+    const token = localStorage.getItem('telc_token');
+    if (!token) return;
+    await fetch(`${BASE_URL}/auth/logout`, {
+      method: 'POST',
+      headers: getHeaders()
+    });
+  },
+
   getMe: async () => {
-    const res = await fetch(`${BASE_URL}/auth/me`, { headers: getHeaders() });
-    if (!res.ok) throw new Error('Nicht autorisiert');
-    return res.json();
+    const res = await fetch(`${BASE_URL}/auth/me`, { headers: getHeaders(), cache: 'no-store' });
+    return parseAuthJson(res, 'Nicht autorisiert');
   },
 
   // Admin
   getUsers: async () => {
-    const res = await fetch(`${BASE_URL}/admin/users`, { headers: getHeaders() });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Benutzer');
+    const res = await fetch(`${BASE_URL}/admin/users`, { headers: getHeaders(), cache: 'no-store' });
+    const data = await parseAuthJson(res, 'Fehler beim Laden der Benutzer');
     return data.users;
   },
 
@@ -140,23 +161,25 @@ export const api = {
   },
 
   getAllSubmissions: async () => {
-    const res = await fetch(`${BASE_URL}/admin/submissions`, { headers: getHeaders() });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Abgaben');
+    const res = await fetch(`${BASE_URL}/admin/submissions`, { headers: getHeaders(), cache: 'no-store' });
+    const data = await parseAuthJson(res, 'Fehler beim Laden der Abgaben');
+    return data.submissions || [];
+  },
+
+  getMySubmissions: async () => {
+    const res = await fetch(`${BASE_URL}/submissions/mine`, { headers: getHeaders(), cache: 'no-store' });
+    const data = await parseAuthJson(res, 'Fehler beim Laden Ihrer Ergebnisse');
     return data.submissions || [];
   },
 
   getAdminStats: async () => {
-    const res = await fetch(`${BASE_URL}/admin/stats`, { headers: getHeaders() });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Fehler beim Laden der Statistiken');
-    return data;
+    const res = await fetch(`${BASE_URL}/admin/stats`, { headers: getHeaders(), cache: 'no-store' });
+    return parseAuthJson(res, 'Fehler beim Laden der Statistiken');
   },
 
   getDatabaseStatus: async () => {
-    const res = await fetch(`${BASE_URL}/admin/database/status`, { headers: getHeaders() });
-    if (!res.ok) throw new Error('Fehler beim Abrufen des Datenbankstatus');
-    return res.json();
+    const res = await fetch(`${BASE_URL}/admin/database/status`, { headers: getHeaders(), cache: 'no-store' });
+    return parseAuthJson(res, 'Fehler beim Abrufen des Datenbankstatus');
   },
 
   exportDatabase: async () => {
@@ -200,8 +223,8 @@ export const api = {
 
   // Topics & Instant Practice
   getTopicsData: async () => {
-    const res = await fetch(`${BASE_URL}/topics`, { headers: getHeaders() });
-    const data = await res.json();
+    const res = await fetch(`${BASE_URL}/topics`, { headers: getHeaders(), cache: 'no-store' });
+    const data = await parseAuthJson(res, 'Fehler beim Laden der Themen');
     return data.topicsData;
   },
 
@@ -218,8 +241,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Fehler bei der Auswertung');
+    const data = await parseAuthJson(res, 'Fehler bei der Auswertung');
     return data.scorecard;
   },
 
@@ -229,9 +251,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'KI-Bewertungsfehler');
-    return data;
+    return parseAuthJson(res, 'KI-Bewertungsfehler');
   },
 
   createAdminTopic: async (section, subteil, newTopicData) => {

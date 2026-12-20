@@ -7,10 +7,36 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [sessionMessage, setSessionMessage] = useState('');
 
   useEffect(() => {
     checkAuth();
+
+    const handleSessionInvalidated = (e) => {
+      localStorage.removeItem('telc_token');
+      setUser(null);
+      setSessionMessage(e?.detail || 'Ihre Sitzung wurde beendet, da sich dieses Konto auf einem anderen Gerät angemeldet hat.');
+    };
+
+    window.addEventListener('telc-session-invalidated', handleSessionInvalidated);
+    return () => window.removeEventListener('telc-session-invalidated', handleSessionInvalidated);
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const verifyActiveSession = () => {
+      if (document.visibilityState === 'hidden') return;
+      checkAuth();
+    };
+    const interval = setInterval(verifyActiveSession, 20000);
+    window.addEventListener('focus', verifyActiveSession);
+    document.addEventListener('visibilitychange', verifyActiveSession);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', verifyActiveSession);
+      document.removeEventListener('visibilitychange', verifyActiveSession);
+    };
+  }, [user?.id]);
 
   async function checkAuth() {
     const token = localStorage.getItem('telc_token');
@@ -39,6 +65,7 @@ export function AuthProvider({ children }) {
 
   async function login(email, password) {
     setError(null);
+    setSessionMessage('');
     try {
       const data = await api.login(email, password);
       localStorage.setItem('telc_token', data.token);
@@ -63,7 +90,9 @@ export function AuthProvider({ children }) {
   }
 
   function logout() {
+    api.logout().catch(() => {});
     localStorage.removeItem('telc_token');
+    setSessionMessage('');
     setUser(null);
   }
 
@@ -71,6 +100,8 @@ export function AuthProvider({ children }) {
     user,
     loading,
     error,
+    sessionMessage,
+    clearSessionMessage: () => setSessionMessage(''),
     login,
     register,
     logout,

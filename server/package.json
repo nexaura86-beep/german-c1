@@ -26,6 +26,9 @@
     "ignore": [
       "database.json",
       "database.json.tmp",
+      "database.json.bak",
+      "*.tmp",
+      "*.bak",
       "uploads/*"
     ]
   }

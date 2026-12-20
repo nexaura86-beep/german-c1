@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../services/api.js';
 import {
   Users,
@@ -57,29 +57,61 @@ export function AdminDashboard({ initialTab = 'students' }) {
   const [addingUser, setAddingUser] = useState(false);
 
   const [isRefreshingUsers, setIsRefreshingUsers] = useState(false);
+  const [isRefreshingSubmissions, setIsRefreshingSubmissions] = useState(false);
+  const [selectedStudentFilter, setSelectedStudentFilter] = useState('all');
   const [dbStatus, setDbStatus] = useState(null);
+  const mutationVersionRef = useRef(0);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   useEffect(() => {
     loadAllAdminData();
     loadDbStatus();
-    // Live polling every 5 seconds so newly registered users pop up in real-time
+    // Live polling every 5 seconds so newly registered users and submissions pop up in real-time
     const interval = setInterval(() => {
       loadUsers(true);
+      loadSubmissions(true);
     }, 5000);
     return () => clearInterval(interval);
   }, []);
 
+  async function loadSubmissions(silent = false) {
+    if (!silent) setIsRefreshingSubmissions(true);
+    try {
+      const subsList = await api.getAllSubmissions();
+      if (Array.isArray(subsList)) {
+        setSubmissions(subsList);
+      }
+    } catch (err) {
+      if (!silent) console.error('Failed to load submissions:', err);
+    } finally {
+      if (!silent) setIsRefreshingSubmissions(false);
+    }
+  }
+
   async function loadUsers(silent = false) {
     if (!silent) setIsRefreshingUsers(true);
+    const requestVersion = mutationVersionRef.current;
     try {
       const usersList = await api.getUsers();
-      if (Array.isArray(usersList)) {
+      if (Array.isArray(usersList) && requestVersion === mutationVersionRef.current) {
         setUsers(usersList);
       }
     } catch (err) {
       if (!silent) console.error('Failed to load users:', err);
     } finally {
       if (!silent) setIsRefreshingUsers(false);
+    }
+  }
+
+  async function refreshStats() {
+    try {
+      const statsRes = await api.getAdminStats();
+      if (statsRes) setStats(statsRes);
+    } catch (err) {
+      // Non-blocking stats refresh
     }
   }
 
@@ -121,6 +153,7 @@ export function AdminDashboard({ initialTab = 'students' }) {
         name: newUserData.name.trim(),
         email: newUserData.email.trim().toLowerCase()
       };
+      mutationVersionRef.current += 1;
       const res = await api.createUser(cleanUserData);
       setUsers(prev => [...prev, res.user]);
       setShowAddUserModal(false);
@@ -134,6 +167,8 @@ export function AdminDashboard({ initialTab = 'students' }) {
       });
       setStatusMessage({ type: 'success', text: res.message });
       setTimeout(() => setStatusMessage(null), 3500);
+      loadUsers(true);
+      refreshStats();
     } catch (err) {
       alert(`Fehler beim Anlegen: ${err.message}`);
     } finally {
@@ -182,10 +217,13 @@ export function AdminDashboard({ initialTab = 'students' }) {
 
   async function handleUpdateRole(userId, newRole) {
     try {
+      mutationVersionRef.current += 1;
       const res = await api.updateUserRole(userId, newRole);
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: res.user?.role || newRole } : u));
       setStatusMessage({ type: 'success', text: res.message });
       setTimeout(() => setStatusMessage(null), 3500);
+      loadUsers(true);
+      refreshStats();
     } catch (err) {
       alert(`Fehler beim Ändern der Berechtigung: ${err.message}`);
     }
@@ -194,6 +232,7 @@ export function AdminDashboard({ initialTab = 'students' }) {
   async function handleToggleStatus(userId, currentStatus) {
     try {
       const targetStatus = currentStatus === 'active' ? 'pending' : 'active';
+      mutationVersionRef.current += 1;
       const res = await api.updateUserStatus(userId, targetStatus);
       setUsers(prev => prev.map(u => u.id === userId ? { ...u, status: res.user?.status || targetStatus } : u));
       setStatusMessage({
@@ -201,6 +240,8 @@ export function AdminDashboard({ initialTab = 'students' }) {
         text: res.message || `Konto ist nun ${targetStatus === 'active' ? 'aktiviert' : 'gesperrt'}.`
       });
       setTimeout(() => setStatusMessage(null), 3000);
+      loadUsers(true);
+      refreshStats();
     } catch (err) {
       alert(`Fehler beim Ändern des Status: ${err.message}`);
     }
@@ -209,10 +250,13 @@ export function AdminDashboard({ initialTab = 'students' }) {
   async function handleDeleteUser(userId) {
     if (!window.confirm('Möchten Sie dieses Studentenkonto wirklich löschen?')) return;
     try {
+      mutationVersionRef.current += 1;
       await api.deleteUser(userId);
-      setUsers(users.filter(u => u.id !== userId));
+      setUsers(prev => prev.filter(u => u.id !== userId));
       setStatusMessage({ type: 'success', text: 'Studentenkonto erfolgreich gelöscht.' });
       setTimeout(() => setStatusMessage(null), 3000);
+      loadUsers(true);
+      refreshStats();
     } catch (err) {
       alert(`Fehler beim Löschen: ${err.message}`);
     }
@@ -304,6 +348,10 @@ export function AdminDashboard({ initialTab = 'students' }) {
                 <div className="text-lg font-black text-emerald-300">{stats.activeStudents}</div>
                 <div className="text-[10px] text-slate-300">Aktive Studenten</div>
               </div>
+              <div className="bg-white/10 backdrop-blur px-4 py-2.5 rounded-2xl border border-white/10 text-center">
+                <div className="text-lg font-black text-sky-300">{submissions.length}</div>
+                <div className="text-[10px] text-slate-300">Prüfungsabgaben</div>
+              </div>
             </div>
           )}
         </div>
@@ -362,13 +410,13 @@ export function AdminDashboard({ initialTab = 'students' }) {
           Prüfungskatalog ({exams.length})
         </button>
         <button
-          onClick={() => setActiveTab('submissions')}
+          onClick={() => { setActiveTab('submissions'); loadSubmissions(false); }}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
             activeTab === 'submissions' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'
           }`}
         >
           <Layers className="w-4 h-4" />
-          Prüfungsabgaben ({submissions.length})
+          Prüfungsabgaben & Leistung ({submissions.length})
         </button>
       </div>
 
@@ -859,53 +907,192 @@ export function AdminDashboard({ initialTab = 'students' }) {
         </div>
       )}
 
-      {/* TAB 4: STUDENT SUBMISSIONS & AI LOGS */}
-      {activeTab === 'submissions' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div className="pb-3 border-b border-slate-200">
-            <h2 className="text-lg font-bold text-slate-900">Studentische Prüfungsergebnisse</h2>
-            <p className="text-xs text-slate-500">Live-Protokoll aller absolvierten Tests und KI-Bewertungen</p>
-          </div>
+      {/* TAB 4: STUDENT SUBMISSIONS & PERFORMANCE */}
+      {activeTab === 'submissions' && (() => {
+        const studentSummaryMap = new Map();
+        submissions.forEach(sub => {
+          const key = sub.userId || sub.userEmail || sub.userName || 'unknown';
+          if (!studentSummaryMap.has(key)) {
+            studentSummaryMap.set(key, {
+              key,
+              userId: sub.userId,
+              name: sub.userName || sub.userId || 'Unbekannt',
+              email: sub.userEmail || '',
+              attempts: 0,
+              passedCount: 0,
+              totalPercentage: 0,
+              lastSubmittedAt: sub.submittedAt
+            });
+          }
+          const entry = studentSummaryMap.get(key);
+          entry.attempts += 1;
+          if (sub.passed) entry.passedCount += 1;
+          entry.totalPercentage += Number(sub.percentage || 0);
+          if (new Date(sub.submittedAt || 0) > new Date(entry.lastSubmittedAt || 0)) {
+            entry.lastSubmittedAt = sub.submittedAt;
+          }
+        });
+        const studentSummaries = Array.from(studentSummaryMap.values()).map(s => ({
+          ...s,
+          avgPercentage: s.attempts > 0 ? Math.round(s.totalPercentage / s.attempts) : 0
+        }));
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Student</th>
-                  <th className="py-3 px-4">Prüfung & Teil</th>
-                  <th className="py-3 px-4">Punkte / Prozent</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Zeitpunkt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium">
-                {submissions.map(sub => (
-                  <tr key={sub.id} className="hover:bg-slate-50 transition">
-                    <td className="py-3.5 px-4 font-bold text-slate-900">{sub.userName || sub.userId}</td>
-                    <td className="py-3.5 px-4 text-slate-700">
-                      <div className="font-semibold">{sub.examTitle}</div>
-                      <div className="text-[10px] text-slate-400 capitalize">{sub.sectionType} ({sub.teil || 'Gesamt'})</div>
-                    </td>
-                    <td className="py-3.5 px-4 font-bold">
-                      {sub.score} / {sub.totalPoints} ({sub.percentage}%)
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                        sub.passed ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
-                      }`}>
-                        {sub.passed ? 'Bestanden' : 'Nicht bestanden'}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-400 text-[11px]">
-                      {new Date(sub.submittedAt).toLocaleString('de-DE')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        const filteredSubmissions = selectedStudentFilter === 'all'
+          ? submissions
+          : submissions.filter(s => (s.userId || s.userEmail || s.userName || 'unknown') === selectedStudentFilter);
+
+        return (
+          <div className="space-y-6">
+            {/* Student Performance Summary */}
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Leistungsübersicht nach Student</h2>
+                  <p className="text-xs text-slate-500">
+                    Zusammenfassung aller gespeicherten Prüfungsversuche und Bestehensquoten aus der Datenbank
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={selectedStudentFilter}
+                    onChange={(e) => setSelectedStudentFilter(e.target.value)}
+                    className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
+                  >
+                    <option value="all">Alle Studenten ({submissions.length})</option>
+                    {studentSummaries.map(st => (
+                      <option key={st.key} value={st.key}>
+                        {st.name} ({st.attempts})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => loadSubmissions(false)}
+                    disabled={isRefreshingSubmissions}
+                    className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingSubmissions ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} />
+                    <span>{isRefreshingSubmissions ? 'Lädt...' : 'Aktualisieren'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {studentSummaries.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                  Noch keine studentischen Prüfungsabgaben gespeichert. Sobald ein Student eine Auswertung abschließt, erscheint sie hier dauerhaft.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {studentSummaries.map(st => (
+                    <div
+                      key={st.key}
+                      onClick={() => setSelectedStudentFilter(selectedStudentFilter === st.key ? 'all' : st.key)}
+                      className={`p-4 rounded-2xl border transition cursor-pointer ${
+                        selectedStudentFilter === st.key
+                          ? 'bg-indigo-50 border-indigo-300 shadow-sm'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-sm text-slate-900">{st.name}</div>
+                          {st.email && <div className="text-[11px] font-mono text-slate-500">{st.email}</div>}
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+                          st.avgPercentage >= 60
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          Ø {st.avgPercentage}%
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between text-[11px] text-slate-600 font-semibold">
+                        <span>Versuche: {st.attempts}</span>
+                        <span>Bestanden: {st.passedCount}/{st.attempts}</span>
+                        <span className="text-slate-400">
+                          {st.lastSubmittedAt ? new Date(st.lastSubmittedAt).toLocaleDateString('de-DE') : ''}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Detailed Submissions Log */}
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <div className="pb-3 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Studentische Prüfungsergebnisse</h2>
+                  <p className="text-xs text-slate-500">Live-Protokoll aller absolvierten Tests und KI-Bewertungen</p>
+                </div>
+                {selectedStudentFilter !== 'all' && (
+                  <button
+                    onClick={() => setSelectedStudentFilter('all')}
+                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                  >
+                    Filter zurücksetzen
+                  </button>
+                )}
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Student</th>
+                      <th className="py-3 px-4">Prüfung & Teil</th>
+                      <th className="py-3 px-4">Punkte / Prozent</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Zeitpunkt</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {filteredSubmissions.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-8 text-center text-slate-400 text-xs">
+                          Keine Abgaben gefunden.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredSubmissions.map(sub => (
+                        <tr key={sub.id} className="hover:bg-slate-50 transition">
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-slate-900">{sub.userName || sub.userId}</div>
+                            {sub.userEmail && <div className="text-[10px] font-mono text-slate-400">{sub.userEmail}</div>}
+                          </td>
+                          <td className="py-3.5 px-4 text-slate-700">
+                            <div className="font-semibold">{sub.examTitle}</div>
+                            <div className="text-[10px] text-slate-400 capitalize">
+                              {sub.sectionType} ({sub.teil || 'Gesamt'})
+                              {sub.wordCount ? ` • ${sub.wordCount} Wörter` : ''}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 font-bold">
+                            <div>{sub.score} / {sub.totalPoints} ({sub.percentage}%)</div>
+                            {sub.cefrLevel && (
+                              <div className="text-[10px] text-indigo-600 font-semibold">{sub.cefrLevel}</div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                              sub.passed ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                            }`}>
+                              {sub.passed ? 'Bestanden' : 'Nicht bestanden'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-slate-400 text-[11px]">
+                            {new Date(sub.submittedAt).toLocaleString('de-DE')}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
     </div>
   );

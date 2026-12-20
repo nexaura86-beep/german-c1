@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
@@ -29,12 +30,13 @@ function resolveDbFilePath() {
     return defaultPath;
   } catch (e) {
     // Read-only filesystem fallback (e.g. serverless functions on Vercel/AWS Lambda)
-    console.warn(`Default storage ${defaultPath} is not writable. Falling back to /tmp/database.json`);
-    return path.join('/tmp', 'database.json');
+    const fallbackPath = path.join(os.tmpdir(), 'database.json');
+    console.warn(`Default storage ${defaultPath} is not writable. Falling back to ${fallbackPath}`);
+    return fallbackPath;
   }
 }
 
-const DB_FILE = resolveDbFilePath();
+let activeDbFile = resolveDbFilePath();
 
 const defaultUsers = [
   {
@@ -74,65 +76,132 @@ let dbCache = null;
 let mongoClient = null;
 let mongoCollection = null;
 let isMongoConnected = false;
+let mongoInitPromise = null;
+let mongoWriteQueue = Promise.resolve();
 
-export async function initMongo() {
-  const uri = process.env.MONGODB_URI || process.env.MONGO_URI || (process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('mongodb') ? process.env.DATABASE_URL : null);
-  if (!uri) {
-    console.log(`ℹ️ [Database] Running with File Storage (${DB_FILE}). Set MONGODB_URI to enable automatic Cloud DB sync.`);
-    return;
-  }
-
+function writeLocalFile(data) {
+  const jsonStr = JSON.stringify(data, null, 2);
   try {
-    console.log('🔄 [MongoDB] Connecting to MongoDB Atlas Cloud Database...');
-    mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
-    await mongoClient.connect();
-    const dbInstance = mongoClient.db('telc_c1_portal');
-    mongoCollection = dbInstance.collection('portal_database');
-    isMongoConnected = true;
-    console.log('✅ [MongoDB] Connected to MongoDB Atlas Cloud Database successfully!');
-
-    // Fetch existing cloud data
-    const cloudDoc = await mongoCollection.findOne({ _id: 'telc_database_main' });
-    if (cloudDoc && cloudDoc.data) {
-      console.log(`📦 [MongoDB] Restored cloud database with ${cloudDoc.data.users?.length || 0} users from MongoDB Atlas.`);
-      dbCache = {
-        ...dbCache,
-        ...cloudDoc.data,
-        users: cloudDoc.data.users || dbCache?.users || defaultUsers
-      };
-      // Keep local file in sync as fast cache
-      try {
-        fs.writeFileSync(DB_FILE, JSON.stringify(dbCache, null, 2), 'utf8');
-      } catch (e) {}
-    } else {
-      // First time MongoDB initialization: upload current state
-      console.log('🌱 [MongoDB] Seeding initial data into MongoDB Atlas...');
-      await mongoCollection.updateOne(
-        { _id: 'telc_database_main' },
-        { $set: { data: db.read(), updatedAt: new Date().toISOString() } },
-        { upsert: true }
-      );
-      console.log('✅ [MongoDB] MongoDB Atlas initialized and seeded!');
+    const tmpFile = `${activeDbFile}.tmp`;
+    fs.writeFileSync(tmpFile, jsonStr, 'utf8');
+    try {
+      fs.renameSync(tmpFile, activeDbFile);
+    } catch (renameErr) {
+      fs.writeFileSync(activeDbFile, jsonStr, 'utf8');
+      try { fs.unlinkSync(tmpFile); } catch (e) {}
     }
+
+    try {
+      fs.writeFileSync(`${activeDbFile}.bak`, jsonStr, 'utf8');
+    } catch (bakErr) {}
   } catch (err) {
-    console.error('⚠️ [MongoDB] Could not connect to MongoDB Atlas (falling back to file storage):', err.message);
-    isMongoConnected = false;
+    console.error(`Error saving database to ${activeDbFile}:`, err);
+    const fallbackTmp = path.join(os.tmpdir(), 'database.json');
+    if (fallbackTmp !== activeDbFile) {
+      fs.writeFileSync(fallbackTmp, jsonStr, 'utf8');
+      activeDbFile = fallbackTmp;
+    } else {
+      throw err;
+    }
   }
+}
+
+export function initMongo() {
+  if (mongoInitPromise) return mongoInitPromise;
+
+  mongoInitPromise = (async () => {
+    const uri = process.env.MONGODB_URI || process.env.MONGO_URI || (process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('mongodb') ? process.env.DATABASE_URL : null);
+    if (!uri) {
+      console.log(`ℹ️ [Database] Running with File Storage (${activeDbFile}). Set MONGODB_URI to enable automatic Cloud DB sync.`);
+      return;
+    }
+
+    try {
+      console.log('🔄 [MongoDB] Connecting to MongoDB Atlas Cloud Database...');
+      mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
+      await mongoClient.connect();
+      const dbInstance = mongoClient.db('telc_c1_portal');
+      mongoCollection = dbInstance.collection('portal_database');
+      isMongoConnected = true;
+      console.log('✅ [MongoDB] Connected to MongoDB Atlas Cloud Database successfully!');
+
+      // Fetch existing cloud data
+      const cloudDoc = await mongoCollection.findOne({ _id: 'telc_database_main' });
+      if (cloudDoc && cloudDoc.data) {
+        console.log(`📦 [MongoDB] Restored cloud database with ${cloudDoc.data.users?.length || 0} users from MongoDB Atlas.`);
+        const localData = loadDb();
+        dbCache = {
+          ...localData,
+          ...cloudDoc.data,
+          users: Array.isArray(cloudDoc.data.users) ? cloudDoc.data.users : (localData.users || defaultUsers)
+        };
+        try {
+          writeLocalFile(dbCache);
+        } catch (e) {}
+      } else {
+        // First time MongoDB initialization: upload current state
+        console.log('🌱 [MongoDB] Seeding initial data into MongoDB Atlas...');
+        await mongoCollection.updateOne(
+          { _id: 'telc_database_main' },
+          { $set: { data: loadDb(), updatedAt: new Date().toISOString() } },
+          { upsert: true }
+        );
+        console.log('✅ [MongoDB] MongoDB Atlas initialized and seeded!');
+      }
+    } catch (err) {
+      console.error('⚠️ [MongoDB] Could not connect to MongoDB Atlas (falling back to file storage):', err.message);
+      mongoCollection = null;
+      isMongoConnected = false;
+    }
+  })();
+
+  return mongoInitPromise;
+}
+
+export async function ensureMongoInitialized() {
+  return initMongo();
+}
+
+function enqueueMongoSync(data, sectionKey = null) {
+  const runSync = async () => {
+    await ensureMongoInitialized();
+    if (!mongoCollection) return;
+
+    const now = new Date().toISOString();
+    if (sectionKey) {
+      const updateRes = await mongoCollection.updateOne(
+        { _id: 'telc_database_main' },
+        { $set: { [`data.${sectionKey}`]: data[sectionKey], updatedAt: now } }
+      );
+      if (updateRes.matchedCount > 0) return;
+    }
+
+    await mongoCollection.updateOne(
+      { _id: 'telc_database_main' },
+      { $set: { data, updatedAt: now } },
+      { upsert: true }
+    );
+  };
+
+  const task = mongoWriteQueue.then(runSync, runSync);
+  mongoWriteQueue = task.catch((mongoErr) => {
+    console.error('⚠️ [MongoDB] Sync failed:', mongoErr.message);
+  });
+  return task;
 }
 
 function loadDb() {
   if (dbCache) return dbCache;
 
-  // Check if primary DB_FILE exists
-  if (!fs.existsSync(DB_FILE)) {
+  // Check if primary activeDbFile exists
+  if (!fs.existsSync(activeDbFile)) {
     // Check if backup or initial exists in project folder
     const fallbackPath = path.join(__dirname, 'database.json');
-    if (fs.existsSync(fallbackPath) && fallbackPath !== DB_FILE) {
+    if (fs.existsSync(fallbackPath) && fallbackPath !== activeDbFile) {
       try {
         const content = fs.readFileSync(fallbackPath, 'utf8');
         dbCache = JSON.parse(content);
-        // Write to DB_FILE
-        fs.writeFileSync(DB_FILE, content, 'utf8');
+        writeLocalFile(dbCache);
         return dbCache;
       } catch (e) {}
     }
@@ -144,7 +213,7 @@ function loadDb() {
       exams: []
     };
     try {
-      fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf8');
+      writeLocalFile(initialData);
     } catch (e) {
       console.error('Failed to create initial database file:', e);
     }
@@ -153,7 +222,7 @@ function loadDb() {
   }
 
   try {
-    const content = fs.readFileSync(DB_FILE, 'utf8');
+    const content = fs.readFileSync(activeDbFile, 'utf8');
     const parsed = JSON.parse(content);
     if (!parsed.topicsData) parsed.topicsData = seedTopics;
     if (!parsed.users) parsed.users = defaultUsers;
@@ -169,53 +238,72 @@ function loadDb() {
   }
 }
 
+const activeCloudRefreshes = new Map();
+
+async function refreshSectionFromCloud(sectionKey) {
+  if (activeCloudRefreshes.has(sectionKey)) {
+    return activeCloudRefreshes.get(sectionKey);
+  }
+
+  const refreshPromise = (async () => {
+    await ensureMongoInitialized();
+    await mongoWriteQueue;
+    if (mongoCollection) {
+      try {
+        const cloudDoc = await mongoCollection.findOne(
+          { _id: 'telc_database_main' },
+          { projection: { [`data.${sectionKey}`]: 1 } }
+        );
+        if (cloudDoc?.data && Array.isArray(cloudDoc.data[sectionKey])) {
+          const data = loadDb();
+          data[sectionKey] = cloudDoc.data[sectionKey];
+          dbCache = data;
+          try {
+            writeLocalFile(data);
+          } catch (e) {}
+        }
+      } catch (err) {
+        console.error(`⚠️ [MongoDB] Failed to refresh ${sectionKey} from cloud:`, err.message);
+      }
+    }
+    return loadDb()[sectionKey] || [];
+  })().finally(() => {
+    activeCloudRefreshes.delete(sectionKey);
+  });
+
+  activeCloudRefreshes.set(sectionKey, refreshPromise);
+  return refreshPromise;
+}
+
 export const db = {
   read: () => loadDb(),
-  
-  write: (data) => {
+
+  ensureReady: async () => {
+    await ensureMongoInitialized();
+    return loadDb();
+  },
+
+  refreshUsers: () => refreshSectionFromCloud('users'),
+
+  refreshSubmissions: () => refreshSectionFromCloud('submissions'),
+
+  write: (data, sectionKey = null) => {
     dbCache = data;
+    writeLocalFile(data);
+    enqueueMongoSync(data, sectionKey).catch(() => {});
+  },
 
-    // 1. Persist to local disk with atomic swap & direct write fallback
-    try {
-      const jsonStr = JSON.stringify(data, null, 2);
-      const tmpFile = `${DB_FILE}.tmp`;
-      fs.writeFileSync(tmpFile, jsonStr, 'utf8');
-      try {
-        fs.renameSync(tmpFile, DB_FILE);
-      } catch (renameErr) {
-        fs.writeFileSync(DB_FILE, jsonStr, 'utf8');
-        try { fs.unlinkSync(tmpFile); } catch (e) {}
-      }
-
-      // Also maintain a backup copy
-      try {
-        fs.writeFileSync(`${DB_FILE}.bak`, jsonStr, 'utf8');
-      } catch (bakErr) {}
-    } catch (err) {
-      console.error('Error saving database to file:', err);
-      try {
-        const fallbackTmp = path.join('/tmp', 'database.json');
-        fs.writeFileSync(fallbackTmp, JSON.stringify(data, null, 2), 'utf8');
-      } catch (e2) {}
-    }
-
-    // 2. Persist to MongoDB Atlas Cloud if connected
-    if (mongoCollection) {
-      mongoCollection.updateOne(
-        { _id: 'telc_database_main' },
-        { $set: { data, updatedAt: new Date().toISOString() } },
-        { upsert: true }
-      ).catch(mongoErr => {
-        console.error('⚠️ [MongoDB] Background sync failed:', mongoErr.message);
-      });
-    }
+  writeAsync: async (data, sectionKey = null) => {
+    dbCache = data;
+    writeLocalFile(data);
+    await enqueueMongoSync(data, sectionKey);
   },
 
   getStorageInfo: () => ({
     mode: isMongoConnected ? 'mongodb_cloud' : 'file_storage',
-    filePath: DB_FILE,
+    filePath: activeDbFile,
     isCloudConnected: isMongoConnected,
-    isPersistentDisk: DB_FILE.startsWith('/var/data') || DB_FILE.startsWith('/data') || Boolean(process.env.DATA_DIR)
+    isPersistentDisk: activeDbFile.startsWith('/var/data') || activeDbFile.startsWith('/data') || Boolean(process.env.DATA_DIR)
   }),
   
   // Users
@@ -229,7 +317,15 @@ export const db = {
     const data = db.read();
     if (!data.users) data.users = [];
     data.users.push(user);
-    db.write(data);
+    db.write(data, 'users');
+    return user;
+  },
+  addUserAsync: async (user) => {
+    await ensureMongoInitialized();
+    const data = db.read();
+    if (!data.users) data.users = [];
+    data.users.push(user);
+    await db.writeAsync(data, 'users');
     return user;
   },
   updateUser: (id, updates) => {
@@ -238,7 +334,19 @@ export const db = {
     const idx = data.users.findIndex(u => u.id === id);
     if (idx !== -1) {
       data.users[idx] = { ...data.users[idx], ...updates };
-      db.write(data);
+      db.write(data, 'users');
+      return data.users[idx];
+    }
+    return null;
+  },
+  updateUserAsync: async (id, updates) => {
+    await ensureMongoInitialized();
+    const data = db.read();
+    if (!data.users) data.users = [];
+    const idx = data.users.findIndex(u => u.id === id);
+    if (idx !== -1) {
+      data.users[idx] = { ...data.users[idx], ...updates };
+      await db.writeAsync(data, 'users');
       return data.users[idx];
     }
     return null;
@@ -247,7 +355,14 @@ export const db = {
     const data = db.read();
     if (!data.users) data.users = [];
     data.users = data.users.filter(u => u.id !== id);
-    db.write(data);
+    db.write(data, 'users');
+  },
+  deleteUserAsync: async (id) => {
+    await ensureMongoInitialized();
+    const data = db.read();
+    if (!data.users) data.users = [];
+    data.users = data.users.filter(u => u.id !== id);
+    await db.writeAsync(data, 'users');
   },
 
   // Exams
@@ -279,7 +394,15 @@ export const db = {
     const data = db.read();
     if (!data.submissions) data.submissions = [];
     data.submissions.push(submission);
-    db.write(data);
+    db.write(data, 'submissions');
+    return submission;
+  },
+  addSubmissionAsync: async (submission) => {
+    await ensureMongoInitialized();
+    const data = db.read();
+    if (!data.submissions) data.submissions = [];
+    data.submissions.push(submission);
+    await db.writeAsync(data, 'submissions');
     return submission;
   },
 

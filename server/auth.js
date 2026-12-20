@@ -4,21 +4,22 @@ import { db } from './db.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'telc_c1_hochschule_secret_key_2026_super_secure';
 
-export function generateToken(user) {
+export function generateToken(user, sessionId = null) {
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role,
       status: user.status,
-      name: user.name
+      name: user.name,
+      sessionId: sessionId || user.activeSessionId || null
     },
     JWT_SECRET,
     { expiresIn: '7d' }
   );
 }
 
-export function authMiddleware(req, res, next) {
+export async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Nicht authentifiziert (Kein Token)' });
@@ -26,12 +27,21 @@ export function authMiddleware(req, res, next) {
 
   const token = authHeader.split(' ')[1];
   try {
+    await db.ensureReady();
     const decoded = jwt.verify(token, JWT_SECRET);
+    await db.refreshUsers();
     const user = db.getUserById(decoded.id);
     if (!user) {
       return res.status(401).json({ error: 'Benutzerkonto nicht gefunden' });
     }
+    if (user.activeSessionId && decoded.sessionId !== user.activeSessionId) {
+      return res.status(401).json({
+        error: 'Ihre Sitzung wurde beendet, da sich dieses Konto auf einem anderen Gerät angemeldet hat.',
+        sessionInvalidated: true
+      });
+    }
     req.user = user;
+    req.sessionId = decoded.sessionId || null;
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Ungültiges oder abgelaufenes Token' });

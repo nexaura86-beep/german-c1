@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export function LoginPage() {
-  const { login, register } = useAuth();
+  const { login, register, sessionMessage, clearSessionMessage } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -36,6 +36,7 @@ export function LoginPage() {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
+    clearSessionMessage?.();
     setLoading(true);
 
     try {
@@ -126,22 +127,24 @@ export function LoginPage() {
           </div>
 
           {/* Alerts */}
-          {errorMsg && (
+          {(errorMsg || sessionMessage) && (
             <div className={`mb-4 p-3.5 rounded-xl border text-xs font-medium flex items-start gap-2.5 animate-shake ${
-              errorMsg.includes('freigeschaltet') || errorMsg.includes('Freischaltung')
+              (errorMsg || sessionMessage).includes('freigeschaltet') || (errorMsg || sessionMessage).includes('Freischaltung')
                 ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-xs'
                 : 'bg-red-50 border-red-200 text-red-700'
             }`}>
               <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${
-                errorMsg.includes('freigeschaltet') || errorMsg.includes('Freischaltung') ? 'text-amber-600' : 'text-red-600'
+                (errorMsg || sessionMessage).includes('freigeschaltet') || (errorMsg || sessionMessage).includes('Freischaltung') ? 'text-amber-600' : 'text-red-600'
               }`} />
               <div>
                 <p className="font-bold">
-                  {errorMsg.includes('freigeschaltet') || errorMsg.includes('Freischaltung')
+                  {(errorMsg || sessionMessage).includes('freigeschaltet') || (errorMsg || sessionMessage).includes('Freischaltung')
                     ? 'Freischaltung erforderlich'
+                    : sessionMessage && !errorMsg
+                    ? 'Sitzung beendet'
                     : 'Anmeldung fehlgeschlagen'}
                 </p>
-                <p className="mt-0.5 leading-relaxed">{errorMsg}</p>
+                <p className="mt-0.5 leading-relaxed">{errorMsg || sessionMessage}</p>
               </div>
             </div>
           )}
