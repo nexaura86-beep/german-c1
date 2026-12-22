@@ -21,16 +21,36 @@ import {
 import { PendingApprovalBanner } from './PendingApprovalBanner.jsx';
 import { SprachlicheMerkmaleModal } from './exam/SprachlicheMerkmaleModal.jsx';
 
-export function StudentDashboard({ onSelectTopicTheme, onSwitchToAdmin }) {
+export function StudentDashboard({
+  activeSection: controlledSection,
+  activeSubteil: controlledSubteil,
+  onSectionChange,
+  onSubteilChange,
+  onSelectTopicTheme,
+  onSwitchToAdmin
+}) {
   const { user } = useAuth();
   const [topicsData, setTopicsData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
-  // Selected Section & Subteil state for the theme selector view
-  const [activeSection, setActiveSection] = useState('leseverstehen'); // 'leseverstehen', 'sprachbausteine', 'hoerverstehen', 'schriftlicherAusdruck', 'muendlicherAusdruck'
-  const [activeSubteil, setActiveSubteil] = useState('teil1'); // 'teil1', 'teil2', 'teil3', etc.
+  // Use parent-controlled section/subteil when provided so returning from an exam keeps the same Teil open
+  const [localSection, setLocalSection] = useState(controlledSection || 'leseverstehen');
+  const [localSubteil, setLocalSubteil] = useState(controlledSubteil || 'teil1');
+  const activeSection = controlledSection ?? localSection;
+  const activeSubteil = controlledSubteil ?? localSubteil;
+
+  const selectSection = (sectionId, defaultSubteil) => {
+    setLocalSection(sectionId);
+    setLocalSubteil(defaultSubteil);
+    onSectionChange?.(sectionId, defaultSubteil);
+  };
+
+  const selectSubteil = (subteilId) => {
+    setLocalSubteil(subteilId);
+    onSubteilChange?.(subteilId);
+  };
 
   useEffect(() => {
     loadTopics();
@@ -176,10 +196,7 @@ export function StudentDashboard({ onSelectTopicTheme, onSwitchToAdmin }) {
           return (
             <button
               key={sec.id}
-              onClick={() => {
-                setActiveSection(sec.id);
-                setActiveSubteil(sec.subteile[0].id);
-              }}
+              onClick={() => selectSection(sec.id, sec.subteile[0].id)}
               className={`p-4 rounded-2xl border transition text-left flex flex-col justify-between gap-3 ${
                 isSelected
                   ? 'bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-400/40'
@@ -232,7 +249,7 @@ export function StudentDashboard({ onSelectTopicTheme, onSwitchToAdmin }) {
               return (
                 <button
                   key={sub.id}
-                  onClick={() => setActiveSubteil(sub.id)}
+                  onClick={() => selectSubteil(sub.id)}
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
                     isSubActive
                       ? 'bg-blue-600 text-white'

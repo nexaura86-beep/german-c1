@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Volume2, Play, Pause, ArrowLeft, Send, FileText, Sparkles } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { InstantScorecardModal } from './InstantScorecardModal.jsx';
@@ -9,6 +9,12 @@ export function HoerverstehenRunner({ subteil = 'teil1', topicData, onBack, onCh
   const [submitting, setSubmitting] = useState(false);
   const [instantScorecard, setInstantScorecard] = useState(null);
   const [showTranscript, setShowTranscript] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      window.speechSynthesis?.cancel();
+    };
+  }, []);
 
   if (!topicData) {
     return <div className="p-8 text-center text-slate-500">Kein Thema ausgewählt.</div>;

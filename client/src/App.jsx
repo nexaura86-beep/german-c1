@@ -46,6 +46,7 @@ export function App() {
   const handleBackToDashboard = () => {
     setCurrentView('dashboard');
     setSelectedTopicData(null);
+    window.scrollTo(0, 0);
   };
 
   if (loading) {
@@ -80,6 +81,13 @@ export function App() {
         {/* Student Dashboard (Select Teil -> Select Theme) */}
         {currentView === 'dashboard' && (
           <StudentDashboard
+            activeSection={activeSection}
+            activeSubteil={activeSubteil}
+            onSectionChange={(section, defaultSubteil) => {
+              setActiveSection(section);
+              setActiveSubteil(defaultSubteil);
+            }}
+            onSubteilChange={setActiveSubteil}
             onSelectTopicTheme={handleSelectTopicTheme}
             onSwitchToAdmin={() => setCurrentView('admin-students')}
           />
