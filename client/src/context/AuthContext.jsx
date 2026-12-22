@@ -28,7 +28,7 @@ export function AuthProvider({ children }) {
       if (document.visibilityState === 'hidden') return;
       checkAuth();
     };
-    const interval = setInterval(verifyActiveSession, 20000);
+    const interval = setInterval(verifyActiveSession, 30000);
     window.addEventListener('focus', verifyActiveSession);
     document.addEventListener('visibilitychange', verifyActiveSession);
     return () => {
@@ -48,6 +48,7 @@ export function AuthProvider({ children }) {
 
     try {
       const data = await api.getMe();
+      if (localStorage.getItem('telc_token') !== token) return;
       if (data.user?.role !== 'admin' && data.user?.status !== 'active') {
         localStorage.removeItem('telc_token');
         setUser(null);
@@ -55,9 +56,16 @@ export function AuthProvider({ children }) {
         setUser(data.user);
       }
     } catch (err) {
-      console.warn('Session expired or invalid token:', err);
-      localStorage.removeItem('telc_token');
-      setUser(null);
+      if (localStorage.getItem('telc_token') !== token) return;
+      // Only log out on explicit auth rejections (401/403). Keep active test session intact
+      // across transient network drops, Render restarts/redeploys, or 5xx responses.
+      if (err?.status === 401 || err?.status === 403) {
+        console.warn('Session expired or invalid token:', err);
+        localStorage.removeItem('telc_token');
+        setUser(null);
+      } else {
+        console.warn('Temporary error verifying session (keeping session active):', err?.message || err);
+      }
     } finally {
       setLoading(false);
     }

@@ -9,17 +9,23 @@ function getHeaders() {
   return headers;
 }
 
-async function parseAuthJson(res, fallbackMsg) {
+async function parseAuthJson(res, fallbackMsg, requestToken = null) {
   let data = {};
   try {
     data = await res.json();
   } catch (e) {}
-  if (res.status === 401 && data?.sessionInvalidated) {
+  const tokenMatches = requestToken === null || localStorage.getItem('telc_token') === requestToken;
+  if (res.status === 401 && data?.sessionInvalidated && tokenMatches) {
     window.dispatchEvent(new CustomEvent('telc-session-invalidated', {
       detail: data.error || 'Ihre Sitzung wurde beendet, da sich dieses Konto auf einem anderen Gerät angemeldet hat.'
     }));
   }
-  if (!res.ok) throw new Error(data.error || fallbackMsg);
+  if (!res.ok) {
+    const err = new Error(data.error || fallbackMsg);
+    err.status = res.status;
+    err.sessionInvalidated = Boolean(data?.sessionInvalidated);
+    throw err;
+  }
   return data;
 }
 
@@ -68,8 +74,9 @@ export const api = {
   },
 
   getMe: async () => {
+    const token = localStorage.getItem('telc_token');
     const res = await fetch(`${BASE_URL}/auth/me`, { headers: getHeaders(), cache: 'no-store' });
-    return parseAuthJson(res, 'Nicht autorisiert');
+    return parseAuthJson(res, 'Nicht autorisiert', token);
   },
 
   // Admin

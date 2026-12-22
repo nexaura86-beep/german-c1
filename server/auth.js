@@ -26,9 +26,15 @@ export async function authMiddleware(req, res, next) {
   }
 
   const token = authHeader.split(' ')[1];
+  let decoded;
+  try {
+    decoded = jwt.verify(token, JWT_SECRET);
+  } catch (err) {
+    return res.status(401).json({ error: 'Ungültiges oder abgelaufenes Token' });
+  }
+
   try {
     await db.ensureReady();
-    const decoded = jwt.verify(token, JWT_SECRET);
     await db.refreshUsers();
     const user = db.getUserById(decoded.id);
     if (!user) {
@@ -44,7 +50,8 @@ export async function authMiddleware(req, res, next) {
     req.sessionId = decoded.sessionId || null;
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Ungültiges oder abgelaufenes Token' });
+    console.error('Auth verification DB error:', err);
+    return res.status(503).json({ error: 'Server vorübergehend nicht erreichbar. Bitte kurz warten.' });
   }
 }
 
