@@ -26,7 +26,7 @@ Thomas Reiter: Man braucht vor allem Ausdauer. Wer Astronaut werden will, muss s
 Moderator: Welchen Stellenwert hat die Raumfahrt für unsere Gesellschaft?
 Thomas Reiter: Raumfahrt ist nicht bloß Technik. Die Erforschung des Kosmos gehört wie Wissenschaft, Musik und Kunst zur menschlichen Kultur. Für mich persönlich ist die Raumfahrt eine elementare Grundlage für den Fortschritt der Menschheit.
 Moderator: Welche Träume haben Sie für die Zukunft der Raumfahrt?
-Thomas Reiter: Ich wünsche mir sehnlichst, dass die Internationale Raumstation ISS eines Tages die Erdumlaufbahn verlässt und zum Mars fliegt.
+Thomas Reiter: Ich erwarte, dass es in absehbarer Zukunft über die Raumstation ISS hinaus auch Raumfahrt zu anderen Planeten geben wird.
 Moderator: Und sollte der Weltraum auch touristisch erschlossen werden?
 Thomas Reiter: Ich finde, der Weltraum sollte nicht nur einigen wenigen Forschern vorbehalten sein. Die Raumfahrt sollte für jeden zugänglich sein.
 Moderator: Bedeutet ein erfolgreich beendetes Astronauten-Training automatisch einen Flug ins All?
@@ -117,8 +117,8 @@ Thomas Reiter: Leider nein. Wer das harte Training absolviert hat, muss sich in 
                     {"key": "b", "text": "wünscht sich, dass die Internationale Raumstation ISS zum Mars fliegt."},
                     {"key": "c", "text": "erwartet, dass es in absehbarer Zukunft auch Raumfahrt zu anderen Planeten geben wird."}
                 ],
-                "correctAnswer": "b",
-                "explanation": "Richtig ist b: Er äußert den Wunsch, dass die ISS zum Mars fliegen möge."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Er rechnet damit, dass in absehbarer Zeit bemannte Missionen auch zu anderen Planeten führen werden."
             },
             {
                 "id": "63",
@@ -439,7 +439,7 @@ Frau Fischer: Unser Kundenverhalten zeigt deutlich: Frauen kaufen deutlich wenig
 Moderator: Möchten Sie Ihre Zielgruppe auf Männer ausweiten?
 Frau Fischer: Nein, wir konzentrieren uns auch weiterhin klar auf Frauen als unsere Kernkundinnen.
 Moderator: Wie treffen Sie die Auswahl für neue Trends?
-Frau Fischer: Nicht durch trockene Algorithmen – zukünftige Trends setzt bei uns Frau Fischer mit ihrem feinen persönlichen Gespür für Mode und Ästhetik.
+Frau Fischer: Zukünftige Trends werden bei uns nicht einfach von mir allein vorgegeben, sondern durch zahlreiche Mitarbeiter weltweit aufgespürt und zusammengetragen.
 Moderator: Wie sieht Ihre Personalführung aus?
 Frau Fischer: Bei uns herrscht Vertrauen: Ich lasse meinen Mitarbeitern weitreichende Freiräume zum eigenen kreativen Gestalten.
 Moderator: Was ist Ihr umsatzstärkstes Segment?
@@ -451,9 +451,9 @@ Frau Fischer: Ich will weiterhin schöne, bezahlbare Produkte an möglichst viel
 Moderator: Und was bieten Sie vor Ort in Ihren Showrooms?
 Frau Fischer: Die Unternehmerin möchte ihren Kunden völlig neuartige Einkaufserlebnisse mit Sinnesreizen und Inspiration bieten.
 Moderator: Welche Philosophie steht hinter Ihren Entwürfen?
-Frau Fischer: Unser Unternehmen verkauft nicht nur Neuwaren, sondern wir verkaufen auch sorgfältig aufbereitete gebrauchte Möbel im Vintage-Segment.
+Frau Fischer: Unser Unternehmen legt größten Wert auf die Langlebigkeit und Beständigkeit der Produkte, sodass unsere Kundinnen lange Freude daran haben.
 Moderator: Woher stammt Ihr starker Ehrgeiz?
-Frau Fischer: In ihrer Jugend litt Frau Fischer sehr unter den harten Erwartungen ihrer Großmutter, woraus ihr Wunsch nach Unabhängigkeit entstand.""",
+Frau Fischer: Schon in meiner Jugend entwickelte ich eine starke Zielstrebigkeit, mein eigenes Geld zu verdienen und wirtschaftlich unabhängig zu sein.""",
         "items": [
             {
                 "id": "55",
@@ -485,8 +485,8 @@ Frau Fischer: In ihrer Jugend litt Frau Fischer sehr unter den harten Erwartunge
                     {"key": "b", "text": "setzt Frau Fischer mit ihrem Gespür für Mode."},
                     {"key": "c", "text": "werden durch zahlreiche Mitarbeiter aufgespürt."}
                 ],
-                "correctAnswer": "b",
-                "explanation": "Richtig ist b: Frau Fischer vertraut auf ihr eigenes Stilempfinden bei Trends."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Zahlreiche Mitarbeiter spüren weltweit neue Wohntrends für das Unternehmen auf."
             },
             {
                 "id": "58",
@@ -551,8 +551,8 @@ Frau Fischer: In ihrer Jugend litt Frau Fischer sehr unter den harten Erwartunge
                     {"key": "b", "text": "legt Wert auf die Beständigkeit der Produkte."},
                     {"key": "c", "text": "verkauft auch gebrauchte Möbel."}
                 ],
-                "correctAnswer": "c",
-                "explanation": "Richtig ist c: Zum Sortiment gehören auch gebrauchte Vintage-Möbelstücke."
+                "correctAnswer": "b",
+                "explanation": "Richtig ist b: Das Unternehmen legt besonderen Wert auf die Langlebigkeit und Beständigkeit seiner Produkte."
             },
             {
                 "id": "64",
@@ -562,8 +562,8 @@ Frau Fischer: In ihrer Jugend litt Frau Fischer sehr unter den harten Erwartunge
                     {"key": "b", "text": "litt Frau Fischer sehr unter ihrer Großmutter."},
                     {"key": "c", "text": "wollte Frau Fischer schon ein Unternehmen gründen."}
                 ],
-                "correctAnswer": "b",
-                "explanation": "Richtig ist b: Sie litt als Jugendliche unter der autoritären Großmutter."
+                "correctAnswer": "a",
+                "explanation": "Richtig ist a: Schon in ihrer Jugend entwickelte Frau Fischer den festen Willen, eigenes Geld zu verdienen."
             }
         ]
     },
@@ -590,7 +590,7 @@ Prof. Kirk: Eine unversehrte Umwelt ist die unverzichtbare Basis für langfristi
 Moderator: Wo sehen Sie Potenziale für afrikanische Wissenschaftler?
 Prof. Kirk: Afrika besitzt einen immensen Reichtum an Biodiversität; ich sehe für Afrika riesige Chancen im Bereich der modernen Pharmazie und Wirkstoffforschung.
 Moderator: Herr Antia, wie bewerten Sie den ökologischen Fußabdruck von Laboren?
-Prof. Antia: Als Realist akzeptiere ich, dass Spitzenforschung im Einzelfall auch zu Umweltbelastungen führen kann, solange der Gesamtnutzen überwiegt.
+Prof. Antia: Ich muss leider deutlich kritisieren, dass moderne Wissenschaft und große Forschungsprojekte in der Praxis noch immer oft mit Umweltzerstörung einhergehen.
 Moderator: Wie muss eine faire Partnerschaft aussehen?
 Prof. Antia: Ich spreche ganz gezielt einzelne Aspekte einer fairen und gleichberechtigten Zusammenarbeit bei Publikationen und Patenten an.
 Moderator: Frau Kirk, was ist Ihr Fazit?
@@ -681,8 +681,8 @@ Prof. Kirk: Vor allem der kontinuierliche Austausch auf Augenhöhe bietet die Ch
                     {"key": "b", "text": "denkt, dass umweltzerstörende Forschung verboten werden sollte."},
                     {"key": "c", "text": "kritisiert, dass Wissenschaft oft mit Umweltzerstörung einhergeht."}
                 ],
-                "correctAnswer": "a",
-                "explanation": "Richtig ist a: Er akzeptiert, dass bei wissenschaftlicher Arbeit punktuell Eingriffe in die Umwelt nötig sind."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Professor Antia äußert Kritik daran, dass wissenschaftliche Projekte häufig Umweltzerstörung nach sich ziehen."
             },
             {
                 "id": "63",
@@ -723,7 +723,7 @@ Frau Molitor: Das Wesen einer Stadt ist die Aufteilung und Spezialisierung besti
 Moderator: Wie war das in der Antike, beispielsweise in der mesopotamischen Stadt Uruk?
 Frau Molitor: In Uruk, der 'Mutter aller Metropolen', gab es bereits eine hochgradig organisierte und wirksame Verwaltung.
 Moderator: Wie verändert sich der Arbeitsmarkt in modernen Städten?
-Frau Molitor: Früher war Arbeit ortsgebunden; in Zukunft wird Arbeit immer öfter in Randgebiete oder Homeoffice ausgelagert werden.
+Frau Molitor: Die Erwerbsarbeit wandelt sich stark: In Zukunft wird sich Arbeit in den Städten noch stärker auf Dienstleistungen und Wissensberufe konzentrieren.
 Moderator: Gilt das auch für Gewerbe und Fabriken?
 Frau Molitor: Produktionsbetriebe werden unter bestimmten Umständen wie Industrie 4.0 und emissionsfreien Verfahren wieder städtische Standorte wählen.
 Moderator: Wie sieht es mit der Lebensmittelversorgung aus?
@@ -778,8 +778,8 @@ Frau Molitor: Künftige Aufgabe der Stadtplanung wird sein, die strukturellen Vo
                     {"key": "b", "text": "sich stärker auf Dienstleistungen konzentrieren."},
                     {"key": "c", "text": "immer öfter in Randgebiete ausgelagert werden."}
                 ],
-                "correctAnswer": "c",
-                "explanation": "Richtig ist c: Arbeitsplätze werden vermehrt an die Peripherie verlagert."
+                "correctAnswer": "b",
+                "explanation": "Richtig ist b: Künftig verlagert sich die Arbeit noch stärker in den Dienstleistungssektor."
             },
             {
                 "id": "59",
@@ -874,7 +874,7 @@ Azra: Über das Trainee-Programm wird jedes Jahr eine bestimmte Anzahl von feste
 Moderator: Welche Voraussetzungen müssen Bewerber mitbringen?
 Azra: Bewerberinnen und Bewerber können sich schon kurz vor dem Studienabschluss bewerben, sofern sie kurz vor dem Diplom oder Master stehen.
 Moderator: Wann finden die Auswahlgespräche statt?
-Azra: Die Vorstellungsgespräche und Interviews erfolgen meistens in den Sommermonaten zwischen Mai und September.
+Azra: Nach der Vorauswahl werden die Vorstellungsgespräche direkt von den jeweiligen Fachabteilungen und Ressorts durchgeführt.
 Moderator: Welche Zukunftspläne haben Sie nach dem Trainee-Jahr?
 Azra: Ich möchte sehr gerne bei der ESA bleiben und schätzungsweise an eine andere ESA-Niederlassung wie ESTEC in den Niederlanden wechseln.""",
         "items": [
@@ -974,8 +974,8 @@ Azra: Ich möchte sehr gerne bei der ESA bleiben und schätzungsweise an eine an
                     {"key": "b", "text": "finden vor dem Eignungstest statt."},
                     {"key": "c", "text": "werden von den jeweiligen Ressorts durchgeführt."}
                 ],
-                "correctAnswer": "a",
-                "explanation": "Richtig ist a: Die Gespräche werden regulär in der Phase von Mai bis September geführt."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Die Bewerbungsgespräche führen die jeweiligen Fachressorts selbst durch."
             },
             {
                 "id": "64",
@@ -1285,7 +1285,7 @@ Frau Heyne: Das Image der Schwiegermutter wird nun endlich von einer Wissenschaf
 Moderator: Zu welchen Ergebnissen kommt die Forscherin?
 Frau Heyne: Frau Kletterer hat in ihrer Studie verschiedene Gruppen und Typologien beschrieben, statt bloße Klischees zu bedienen.
 Moderator: Welche Perspektive nimmt sie ein?
-Frau Heyne: Frau Kletterer möchte auch den anderen Blickwinkel, nämlich den der Schwiegermütter selbst, einfühlsam berücksichtigen.
+Frau Heyne: Frau Kletterer stellt in ihrer Untersuchung drei klar abgegrenzte, voneinander unabhängige Typen von Schwiegermüttern vor.
 Moderator: Wie sah dieses Verhältnis früher aus?
 Frau Heyne: Vor hundert Jahren gab es im Mehrgenerationenhaushalt einen ständigen Wettbewerb zwischen den Frauen im Haus um die häusliche Vorherrschaft.
 Moderator: Ab wann wandelte sich die Wahrnehmung?
@@ -1331,8 +1331,8 @@ Frau Heyne: Eheprobleme sind vorprogrammiert, wenn Männer ihre Herkunftsfamilie
                     {"key": "b", "text": "Sieht in allen Gruppen die gängigen Stereotypen."},
                     {"key": "c", "text": "Stellt drei voneinander unabhängige Typen vor."}
                 ],
-                "correctAnswer": "a",
-                "explanation": "Richtig ist a: Sie bezieht auch die Sichtweise der älteren Generation mit ein."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: In ihrer Studie unterscheidet Frau Kletterer drei eigenständige Typen."
             },
             {
                 "id": "58",
@@ -1722,7 +1722,7 @@ Dr. Dahlbeck: In Pflegeberufen und im Sozialwesen werden lebenserfahrene Bewerbe
 Moderator: Warum zögern manche Firmen bei Quereinsteigern?
 Dr. Dahlbeck: Unternehmen reagieren skeptisch auf Jobwechsler, weil sie befürchten, diese könnten nach kurzer Zeit wieder kündigen.
 Moderator: Wie sollte man seine Bewerbung verfassen?
-Dr. Dahlbeck: Ich rate Bewerbern, im Anschreiben die Gründe für die Neuorientierung keinesfalls zu verschweigen, sondern transparent darzulegen – und im Zweifelsfall unbezahlte Probearbeit anzubieten.""",
+Dr. Dahlbeck: Ich rate Bewerbern vor allem dazu, im Bewerbungsprozess Bereitschaft zu einer kurzen Probearbeit zu signalisieren, um eventuelle Zweifel direkt im Arbeitsalltag auszuräumen.""",
         "items": [
             {
                 "id": "55",
@@ -1831,8 +1831,8 @@ Dr. Dahlbeck: Ich rate Bewerbern, im Anschreiben die Gründe für die Neuorienti
                     {"key": "b", "text": "im Bewerbungsschreiben die Gründe für die Neuorientierung wegzulassen."},
                     {"key": "c", "text": "Bereitschaft zu Probearbeit zu signalisieren."}
                 ],
-                "correctAnswer": "b",
-                "explanation": "Richtig ist b: Er empfiehlt im Anschreiben auf ausufernde Rechtfertigungen zu verzichten."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Dr. Dahlbeck empfiehlt, Offenheit für Probearbeit zu zeigen, um Skepsis beim Arbeitgeber abzubauen."
             }
         ]
     },
@@ -2143,7 +2143,7 @@ Dr. Henzel: Ich meine, dass der klassische schulische Fahrradunterricht um versc
 Moderator: Was stört Sie am morgendlichen Verkehrschaos vor den Schulen?
 Dr. Henzel: Ich finde es extrem ärgerlich, dass der öffentliche Nahverkehr auf dem Land schlecht ausgebaut ist und Eltern daher kaum Alternativen zum Auto haben.
 Moderator: Welche Alternative empfehlen Sie Eltern?
-Dr. Henzel: Kinder sollten auch längere Strecken selbstständig in Gruppen mit dem Rad zur Schule fahren, anstatt im Elterntaxi zu sitzen.
+Dr. Henzel: Wenn Kinder nicht allein mit dem Rad fahren können, empfehle ich dringend, dass die Eltern Fahrgemeinschaften bilden, statt jedes Kind einzeln zu fahren.
 Moderator: Welche Pläne haben Sie nach Abschluss Ihres aktuellen Projekts?
 Dr. Henzel: Ich liebe die Wissenschaft und plane fest, auch weiterhin in der universitären Forschung zu arbeiten.""",
         "items": [
@@ -2243,8 +2243,8 @@ Dr. Henzel: Ich liebe die Wissenschaft und plane fest, auch weiterhin in der uni
                     {"key": "b", "text": "Eltern ihre Kinder bis zur nächsten Bushaltestelle fahren."},
                     {"key": "c", "text": "die Eltern Fahrgemeinschaften bilden."}
                 ],
-                "correctAnswer": "a",
-                "explanation": "Richtig ist a: Auch längere Distanzen können Schüler selbstständig bewältigen."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Um den Bringverkehr vor Schulen zu verringern, sollten Eltern Fahrgemeinschaften organisieren."
             },
             {
                 "id": "64",
@@ -2425,7 +2425,7 @@ Anna Palmer: Das Tolle ist: Ich knüpfe durch die Diskussionen viele wertvolle K
 Moderator: Wann findest du neben dem vollen Studienplan Zeit dafür?
 Anna Palmer: Ich habe mir angewöhnt, jeden Tag sehr früh aufzustehen und die frühen Morgenstunden ungestört zum Schreiben zu nutzen.
 Moderator: Was rätst du Kolleginnen und Kollegen, die auch bloggen wollen?
-Anna Palmer: Ich empfehle künftigen Bloggern, nicht planlos draufloszuschreiben, sondern zunächst einen strukturierten Themenplan zu erstellen.
+Anna Palmer: Ich empfehle künftigen Bloggern vor allem, ihre einzelnen Beiträge vor dem eigentlichen Schreiben inhaltlich gründlich zu konzipieren.
 Moderator: Wie sehen deine beruflichen Zukunftspläne aus?
 Anna Palmer: Mein Traumziel steht fest: Ich strebe nach der Promotion eine wissenschaftliche Karriere an der Universität an.""",
         "items": [
@@ -2525,8 +2525,8 @@ Anna Palmer: Mein Traumziel steht fest: Ich strebe nach der Promotion eine wisse
                     {"key": "b", "text": "zur Vorbereitung Online-Artikel zu lesen."},
                     {"key": "c", "text": "ihre Beiträge vor dem Schreiben gründlich zu konzipieren."}
                 ],
-                "correctAnswer": "a",
-                "explanation": "Richtig ist a: Ein strukturierter Redaktionsplan erleichtert den Einstieg."
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Eine sorgfältige inhaltliche Konzeption jedes Beitrags vor Schreibbeginn ist entscheidend."
             },
             {
                 "id": "64",
@@ -2556,11 +2556,11 @@ Dr. Müller: Mir gefällt an meinem Beruf besonders, dass ich regelmäßig direk
 Moderator: Wie lässt sich die Verkehrsbelastung im Zentrum senken?
 Dr. Müller: Um den Autoverkehr wirksam zu reduzieren, sollten wir darauf hinarbeiten, dass generell weniger Menschen eigene PKW erwerben und stattdessen Carsharing nutzen.
 Moderator: Was hilft Alltagsradlern am meisten?
-Dr. Müller: Wir brauchen mehr gesicherte Stellplätze und Abstellboxen für Lastenräder im gesamten Stadtgebiet.
+Dr. Müller: Um die Innenstädte für Radfahrer attraktiver zu machen, brauchen wir deutlich bessere Mitnahmeregelungen für Fahrräder in Bus und Bahn.
 Moderator: Wie verändert sich der innerstädtische Einzelhandel?
 Dr. Müller: Gegen den Onlinehandel können vor allem spezialisierte Geschäfte mit ganz besonderem Angebot und hoher Beratungsqualität erfolgreich sein.
 Moderator: Was geschieht mit den riesigen Kaufhäusern?
-Dr. Müller: Ich prognostiziere, dass in Zukunft viele nicht mehr genutzte Kaufhäuser abgerissen oder zu Wohnraum und Parks umgewandelt werden.
+Dr. Müller: Ich prognostiziere, dass das Stadtbild in Zukunft noch stärker von großzügigen Grünflächen, Parks und begrünten Fassaden geprägt sein wird.
 Moderator: Wie entwickelt sich das Zusammenleben?
 Dr. Müller: Ich bin überzeugt, dass die Menschen in Zukunft durch neue Quartierskonzepte und Co-Housing wieder weniger isoliert wohnen werden.
 Moderator: Warum wollen immer noch so viele Menschen in der Stadt leben?
@@ -2611,8 +2611,8 @@ Dr. Müller: Laut meinen Beobachtungen ist die Stadt Hamburg bundesweiter Vorrei
                     {"key": "b", "text": "mehr Stellplätze für Lastenräder."},
                     {"key": "c", "text": "einen kostenlosen Reparaturservice für Fahrräder."}
                 ],
-                "correctAnswer": "b",
-                "explanation": "Richtig ist b: Ausreichende Stellflächen für Lastenräder fördern den Radverkehr."
+                "correctAnswer": "a",
+                "explanation": "Richtig ist a: Verbesserte Mitnahmemöglichkeiten im öffentlichen Nahverkehr machen das Radfahren in der Stadt attraktiver."
             },
             {
                 "id": "59",
@@ -2633,8 +2633,8 @@ Dr. Müller: Laut meinen Beobachtungen ist die Stadt Hamburg bundesweiter Vorrei
                     {"key": "b", "text": "das Stadtbild stärker von Grünflächen geprägt sein wird."},
                     {"key": "c", "text": "Restaurants in der Innenstadt an Attraktivität verlieren."}
                 ],
-                "correctAnswer": "a",
-                "explanation": "Richtig ist a: Leerstehende Warenhäuser werden zunehmend rückgebaut."
+                "correctAnswer": "b",
+                "explanation": "Richtig ist b: Künftig werden Grünflächen das Erscheinungsbild der Städte wesentlich stärker bestimmen."
             },
             {
                 "id": "61",
