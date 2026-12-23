@@ -32716,6 +32716,216 @@
                 "explanation": "Richtig ist a: Hamburg gilt laut Müller als Vorbild für ökologische Stadtentwicklung."
               }
             ]
+          },
+          {
+            "id": "hv2-schlafstoerung-modifiziert",
+            "themeTitle": "Schlafstörung für Kinder (modifiziert) – Modelle 34 & 38",
+            "difficulty": "C1 Hochschule",
+            "readingTime": "ca. 10 Min",
+            "instructions": "Sie hören eine Radiosendung. Sie hören die Sendung nur einmal. Entscheiden Sie beim Hören, welche Aussage (a, b oder c) am besten passt. Markieren Sie Ihre Lösungen für die Aufgaben 55–64 auf dem Antwortbogen.",
+            "audioTranscript": "Moderator: Müde Jugendliche am frühen Morgen – reine Faulheit oder eine Frage der Biologie? Dazu begrüßen wir die Schlafforscherin Frau Prof. Reinecke. Was zeigt die Forschung bei Kindern und Jugendlichen?\nProf. Reinecke: Es ist eindeutig belegt, dass Kinder in bestimmten Entwicklungsphasen unter ausgeprägten Schlafstörungen leiden.\nModerator: Warum verschieben sich bei Teenagern die Schlafenszeiten so stark nach hinten?\nProf. Reinecke: Jugendliche gehen abends nicht bloß deshalb später zu Bett, weil sie länger aktiv sein wollen, sondern weil sich in der Pubertät ihr innerer Biorhythmus spürbar umstellt.\nModerator: Welche Bedeutung hat dabei das Hormon Melatonin?\nProf. Reinecke: Das Hormon Melatonin hilft beim Einschlafen, wird bei Jugendlichen abends jedoch deutlich später ausgeschüttet als bei Erwachsenen.\nModerator: Wie wirkt sich ein sehr früher Schulbeginn aus?\nProf. Reinecke: Jugendliche nehmen durch zu frühes Aufstehen langfristig körperlichen und geistigen Schaden.\nModerator: Welche Folgen hat dauerhafter Schlafmangel?\nProf. Reinecke: Anhaltender Schlafmangel bei Kindern und Jugendlichen kann zu starken Entwicklungsproblemen führen.\nModerator: Welche Konsequenz fordern Sie für den Schulalltag?\nProf. Reinecke: Ich spreche mich ausdrücklich für eine Änderung der Schulzeiten aus, etwa für einen späteren Unterrichtsbeginn.\nModerator: Warum lässt sich das in der Praxis oft schwer umsetzen?\nProf. Reinecke: Viele Schulen haben einen über Jahrzehnte gewachsenen, starren Zeitrahmen, der wenig Flexibilität zulässt.\nModerator: Wie sähe ein lernpsychologisch idealer Stundenplan aus?\nProf. Reinecke: Schülerinnen und Schüler sollten optimalerweise zu Tageszeiten unterrichtet werden, an denen sie kognitiv am leistungsfähigsten sind.\nModerator: Welche Einwände hören Sie oft aus den Kollegien?\nProf. Reinecke: Viele Lehrer meinen nach wie vor, dass frühes Aufstehen die Leistungsfähigkeit steigert und Disziplin fördert.\nModerator: Teilen Sie diese Ansicht?\nProf. Reinecke: Nein, ich denke, dass frühes Aufstehen rein gesellschaftlich bedingt ist und nicht den biologischen Bedürfnissen junger Menschen entspricht.",
+            "items": [
+              {
+                "id": "55",
+                "question": "Kinder",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "schlafen genauso viel wie Erwachsene."
+                  },
+                  {
+                    "key": "b",
+                    "text": "brauchen mit Eintritt ins Jugendalter besonders wenig Schlaf."
+                  },
+                  {
+                    "key": "c",
+                    "text": "haben in bestimmten Entwicklungsphasen Schlafstörungen."
+                  }
+                ],
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: In bestimmten Entwicklungsphasen treten bei Kindern gehäuft Schlafstörungen auf."
+              },
+              {
+                "id": "56",
+                "question": "Jugendliche gehen abends später zu Bett, weil",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "sie noch länger aktiv sind."
+                  },
+                  {
+                    "key": "b",
+                    "text": "sich ihr Biorhythmus umstellt."
+                  },
+                  {
+                    "key": "c",
+                    "text": "sie weniger Schlaf brauchen."
+                  }
+                ],
+                "correctAnswer": "b",
+                "explanation": "Richtig ist b: In der Pubertät stellt sich der innere Biorhythmus nach hinten um."
+              },
+              {
+                "id": "57",
+                "question": "Das Hormon Melatonin",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "steigert die gute Stimmung."
+                  },
+                  {
+                    "key": "b",
+                    "text": "ist bei Jugendlichen selten zu finden."
+                  },
+                  {
+                    "key": "c",
+                    "text": "hilft beim Einschlafen."
+                  }
+                ],
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Das Schlafhormon Melatonin unterstützt das Einschlafen."
+              },
+              {
+                "id": "58",
+                "question": "Jugendliche",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "sollten früh geweckt werden."
+                  },
+                  {
+                    "key": "b",
+                    "text": "lernen frühmorgens besonders gut."
+                  },
+                  {
+                    "key": "c",
+                    "text": "nehmen durch zu frühes Aufstehen Schaden."
+                  }
+                ],
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Zu frühes Aufstehen schadet der Gesundheit und Konzentration von Jugendlichen."
+              },
+              {
+                "id": "59",
+                "question": "Schlafmangel bei Kindern und Jugendlichen",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "muss noch wissenschaftlich untersucht werden."
+                  },
+                  {
+                    "key": "b",
+                    "text": "kann zu starken Entwicklungsproblemen führen."
+                  },
+                  {
+                    "key": "c",
+                    "text": "vermindert die Leistungsfähigkeit in geringem Maße."
+                  }
+                ],
+                "correctAnswer": "b",
+                "explanation": "Richtig ist b: Chronischer Schlafmangel kann gravierende Entwicklungsprobleme verursachen."
+              },
+              {
+                "id": "60",
+                "question": "Frau Prof. Reinecke",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "spricht sich für eine Änderung der Schulzeiten aus."
+                  },
+                  {
+                    "key": "b",
+                    "text": "fordert, die Bedürfnisse der Eltern stärker zu berücksichtigen."
+                  },
+                  {
+                    "key": "c",
+                    "text": "würde gern den Arbeitsbeginn der Eltern verschieben."
+                  }
+                ],
+                "correctAnswer": "a",
+                "explanation": "Richtig ist a: Sie plädiert für angepasste, spätere Unterrichtszeiten."
+              },
+              {
+                "id": "61",
+                "question": "Schulen",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "haben einen starren Zeitrahmen."
+                  },
+                  {
+                    "key": "b",
+                    "text": "dürfen die Unterrichtszeiten nicht ändern."
+                  },
+                  {
+                    "key": "c",
+                    "text": "orientieren sich vorwiegend an den Bedürfnissen der Schüler."
+                  }
+                ],
+                "correctAnswer": "a",
+                "explanation": "Richtig ist a: Ein starrer organisatorischer Zeitrahmen erschwert Veränderungen an Schulen."
+              },
+              {
+                "id": "62",
+                "question": "Schülerinnen und Schüler sollten optimalerweise",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "täglich Nachmittagsunterricht haben."
+                  },
+                  {
+                    "key": "b",
+                    "text": "mittags nur eine kurze Pause zum Essen einlegen."
+                  },
+                  {
+                    "key": "c",
+                    "text": "zu Tageszeiten unterrichtet werden, an denen sie am leistungsfähigsten sind."
+                  }
+                ],
+                "correctAnswer": "c",
+                "explanation": "Richtig ist c: Der Unterricht sollte dann stattfinden, wenn die Lernenden am leistungsfähigsten sind."
+              },
+              {
+                "id": "63",
+                "question": "Viele Lehrer meinen, dass frühes Aufstehen",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "erlernt werden kann und sollte."
+                  },
+                  {
+                    "key": "b",
+                    "text": "die Leistungsfähigkeit steigert."
+                  },
+                  {
+                    "key": "c",
+                    "text": "in der Natur des Menschen liegt."
+                  }
+                ],
+                "correctAnswer": "b",
+                "explanation": "Richtig ist b: Viele Lehrkräfte vertreten die Ansicht, frühes Aufstehen erhöhe die Leistungsfähigkeit."
+              },
+              {
+                "id": "64",
+                "question": "Frau Prof. Reinecke denkt, dass",
+                "options": [
+                  {
+                    "key": "a",
+                    "text": "frühes Aufstehen gesellschaftlich bedingt ist."
+                  },
+                  {
+                    "key": "b",
+                    "text": "Trägheit bei Jugendlichen zu entschuldigen ist."
+                  },
+                  {
+                    "key": "c",
+                    "text": "Jugendliche früh aufstehen und trotzdem fit sein können."
+                  }
+                ],
+                "correctAnswer": "a",
+                "explanation": "Richtig ist a: Aus Sicht von Prof. Reinecke beruht frühes Aufstehen auf gesellschaftlichen Gewohnheiten."
+              }
+            ]
           }
         ]
       },
